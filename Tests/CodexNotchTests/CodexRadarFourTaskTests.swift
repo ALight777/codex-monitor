@@ -114,14 +114,24 @@ private func fourTaskSnapshots(source: Data? = nil, homepage: Data? = nil) throw
 }
 
 private actor FourTaskTransport {
-    enum Mode { case legacy, current, failure }
+    enum Mode { case legacy, current, failure, five, fiveFailure }
     var mode: Mode = .current
     var requests: [URLRequest] = []
     func setMode(_ mode: Mode) { self.mode = mode }
     func send(_ request: URLRequest) throws -> (Data, URLResponse) {
         requests.append(request)
         let data: Data
-        if request.url == CodexRadarClient.newsURL {
+        if mode == .five || mode == .fiveFailure {
+            switch request.url?.path {
+            case "/": data = try officialFourTaskFixture("radar-five-home-20261214", extension: "html")
+            case "/data/codex-nailong-20261214-final.json":
+                if mode == .fiveFailure { throw URLError(.timedOut) }
+                data = try officialFourTaskFixture("radar-five-final-20261214")
+            case CodexRadarClient.fourTaskURL.path:
+                data = try officialFourTaskFixture("radar-five-parent-20261214")
+            default: throw URLError(.badURL)
+            }
+        } else if request.url == CodexRadarClient.newsURL {
             data = try mode == .legacy ? threeTaskHomepage() : fourTaskHomepage()
         } else {
             #expect(request.url == CodexRadarClient.fourTaskURL)
@@ -186,6 +196,28 @@ private actor FourTaskTransport {
     #expect(model.snapshot.state == .stale)
     #expect(model.snapshot.dataSource == .publicFourTask)
     #expect(model.newsMessage == nil)
+
+    await transport.setMode(.five)
+    model.refreshNow()
+    try await wait(model)
+    #expect(model.availableTasks == [.total, .combined, .pompeii, .pelican, .candy, .nailong])
+    #expect(model.selectedTask == .combined)
+    #expect(model.snapshot.dataSource == .publicFiveTask)
+    #expect(model.news?.items.first?.title == "如何打开持续模式")
+    model.selectTask(.nailong)
+    #expect(model.snapshot.models.first?.score == 99)
+    let five = CodexRadarViewModel(settings: settings, client: client, cacheDirectory: directory, selectionDefaults: defaults, now: { date })
+    #expect(five.selectedTask == .nailong && !five.isRefreshing)
+    #expect(five.snapshot.models == model.snapshot.models)
+    await transport.setMode(.fiveFailure)
+    date = date.addingTimeInterval(301)
+    five.refreshNow()
+    try await wait(five)
+    #expect(five.snapshot.state == .stale)
+    #expect(five.snapshot.models == model.snapshot.models)
+    #expect(five.snapshot.fetchedAt == model.snapshot.fetchedAt)
+    #expect(five.news?.fetchedAt == date)
+    #expect(await transport.requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
     settings.codexRadarEnabled = false
 }
 

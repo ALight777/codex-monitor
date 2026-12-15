@@ -279,7 +279,7 @@ private enum CodexRadarCache {
         guard let data = try? Data(contentsOf: directory.appendingPathComponent("current.json")),
               let metadataData = try? Data(contentsOf: directory.appendingPathComponent("metadata.json")),
               let metadata = try? JSONDecoder().decode(Metadata.self, from: metadataData),
-              metadata.source == .publicThreeTask || metadata.source == .publicFourTask else { return nil }
+              metadata.source.isTaskResults else { return nil }
         return try? CodexRadarPublicDocument.snapshots(data: data, fetchedAt: metadata.fetchedAt)
     }
 

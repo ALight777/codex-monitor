@@ -1,0 +1,238 @@
+{
+  "schema": "codex-four-task-results/1",
+  "protocol": "codex-four-weighted-150-v2",
+  "round_id": "codex-four-repeat-oauth-20261214",
+  "verified_at": "2026-12-14T15:54:42.404514+00:00",
+  "score_snapshot_at": "2026-12-14T15:54:42.404514+00:00",
+  "expected": 16,
+  "graded": 16,
+  "configurations": 4,
+  "models": [
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-6-luna"
+  ],
+  "model_efforts": {
+    "gpt-6.3-astra": [
+      "persistent",
+      "low"
+    ],
+    "gpt-6.2-sol": [
+      "ultra"
+    ],
+    "gpt-6-luna": [
+      "low"
+    ]
+  },
+  "model_names": {
+    "gpt-6.3-astra": "GPT-6.3 Astra",
+    "gpt-6.2-sol": "GPT-6.2 Sol",
+    "gpt-6-luna": "GPT-6 Luna"
+  },
+  "efforts": [
+    "persistent",
+    "ultra",
+    "max",
+    "xhigh",
+    "high",
+    "medium",
+    "low"
+  ],
+  "task_weights": {
+    "combined": 60,
+    "pompeii": 45,
+    "pelican": 22.5,
+    "candy": 22.5
+  },
+  "score_max": 150,
+  "rows": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "pompeii": {
+        "execution_id": "8d3cb7ca154f4819be40c6812161bce7",
+        "selector": "pompeii:pompeii-adjacency-rp-040",
+        "model_started_at": "2026-12-14T09:21:30.177637+00:00",
+        "model_completed_at": "2026-12-14T09:22:59.401613+00:00",
+        "model_elapsed_seconds": 89.2240005210042,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.2701488,
+        "score100": 86.95652173913044
+      },
+      "pelican": {
+        "execution_id": "770c54784c37443582b9b1beae6600b5",
+        "selector": "visual:pelican-bicycle",
+        "model_started_at": "2026-12-14T09:16:12.274172+00:00",
+        "model_completed_at": "2026-12-14T09:17:41.448626+00:00",
+        "model_elapsed_seconds": 89.17447083815932,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.2465136,
+        "score": 100,
+        "rubric": "pelican-motion-evidence-20261212-r2"
+      },
+      "candy": {
+        "execution_id": "233d4dab234a48338b23d642ab41ef89",
+        "selector": "local-reasoning:candy-cross-shape",
+        "model_started_at": "2026-12-14T09:27:00.673487+00:00",
+        "model_completed_at": "2026-12-14T09:27:35.791746+00:00",
+        "model_elapsed_seconds": 35.118284560739994,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.0488096,
+        "correct": true
+      },
+      "combined": {
+        "execution_id": "2c80b3bdc68243b5ae47dea62c69d3ff",
+        "selector": "visual-reasoning:pelican-candy-svg-20261027",
+        "model_started_at": "2026-12-14T09:10:04.226305+00:00",
+        "model_completed_at": "2026-12-14T09:13:01.960797+00:00",
+        "model_elapsed_seconds": 177.73450450226665,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.3373076,
+        "score": 61.0,
+        "rubric": "combined-speech-evidence-20261212",
+        "completion_cap": 69
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "persistent",
+      "pompeii": {
+        "execution_id": "f72e4d4713454f1da202ca991538c553",
+        "selector": "pompeii:pompeii-adjacency-rp-040",
+        "model_started_at": "2026-12-14T09:01:33.615655+00:00",
+        "model_completed_at": "2026-12-14T09:05:26.257215+00:00",
+        "model_elapsed_seconds": 232.64157289639115,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.74744,
+        "score100": 100.0
+      },
+      "pelican": {
+        "execution_id": "94fba930c0f34cfbae0f8ac6722db57a",
+        "selector": "visual:pelican-bicycle",
+        "model_started_at": "2026-12-14T07:53:08.644071+00:00",
+        "model_completed_at": "2026-12-14T08:18:44.130246+00:00",
+        "model_elapsed_seconds": 1535.486196551472,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 4.4216532,
+        "score": 100,
+        "rubric": "pelican-motion-evidence-20261212-r2"
+      },
+      "candy": {
+        "execution_id": "6d99a05e4e9d4ad1b74dc2aef59f2ee7",
+        "selector": "local-reasoning:candy-cross-shape",
+        "model_started_at": "2026-12-14T09:26:16.268251+00:00",
+        "model_completed_at": "2026-12-14T09:26:45.535984+00:00",
+        "model_elapsed_seconds": 29.26774676516652,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.127184,
+        "correct": true
+      },
+      "combined": {
+        "execution_id": "8025675e19f9457386e78596b19fc53f",
+        "selector": "visual-reasoning:pelican-candy-svg-20261027",
+        "model_started_at": "2026-12-14T07:53:07.957632+00:00",
+        "model_completed_at": "2026-12-14T08:42:15.207919+00:00",
+        "model_elapsed_seconds": 2947.250300247222,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 9.525634,
+        "score": 62.5,
+        "rubric": "combined-speech-evidence-20261212",
+        "completion_cap": 100
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "ultra",
+      "pompeii": {
+        "execution_id": "a9df5e91e33543fe9168f2806744dff3",
+        "selector": "pompeii:pompeii-adjacency-rp-040",
+        "model_started_at": "2026-12-14T09:03:58.301326+00:00",
+        "model_completed_at": "2026-12-14T09:07:42.939751+00:00",
+        "model_elapsed_seconds": 224.6384386382997,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.1915011,
+        "score100": 100.0
+      },
+      "pelican": {
+        "execution_id": "bf396603c03f458a8d92ebd3c480d730",
+        "selector": "visual:pelican-bicycle",
+        "model_started_at": "2026-12-14T08:42:47.681387+00:00",
+        "model_completed_at": "2026-12-14T08:50:51.253385+00:00",
+        "model_elapsed_seconds": 483.5720189101994,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.3079574,
+        "score": 100,
+        "rubric": "pelican-motion-evidence-20261212-r2"
+      },
+      "candy": {
+        "execution_id": "b42a7e5b82be44168f7155ea9f936775",
+        "selector": "local-reasoning:candy-cross-shape",
+        "model_started_at": "2026-12-14T09:27:16.935150+00:00",
+        "model_completed_at": "2026-12-14T09:27:41.052217+00:00",
+        "model_elapsed_seconds": 24.117082815617323,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.0127296,
+        "correct": true
+      },
+      "combined": {
+        "execution_id": "8f6c26c3c4124a2790496b4875a2e938",
+        "selector": "visual-reasoning:pelican-candy-svg-20261027",
+        "model_started_at": "2026-12-14T08:54:27.194051+00:00",
+        "model_completed_at": "2026-12-14T09:04:23.727217+00:00",
+        "model_elapsed_seconds": 596.5331891104579,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.3937731,
+        "score": 69,
+        "rubric": "combined-speech-evidence-20261212",
+        "completion_cap": 69
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "pompeii": {
+        "execution_id": "22b0c1459c764a8f9c3b196f31fdae3f",
+        "selector": "pompeii:pompeii-adjacency-rp-040",
+        "model_started_at": "2026-12-14T09:25:31.384984+00:00",
+        "model_completed_at": "2026-12-14T09:26:15.854948+00:00",
+        "model_elapsed_seconds": 44.46998146548867,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.00273855,
+        "score100": 33.33333333333333
+      },
+      "pelican": {
+        "execution_id": "379fb4c5cab8419fb0d49a8d7b9aa6e3",
+        "selector": "visual:pelican-bicycle",
+        "model_started_at": "2026-12-14T09:22:23.503034+00:00",
+        "model_completed_at": "2026-12-14T09:23:57.728471+00:00",
+        "model_elapsed_seconds": 94.22545959427953,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.00316207,
+        "score": 50,
+        "rubric": "pelican-motion-evidence-20261212-r2"
+      },
+      "candy": {
+        "execution_id": "5ab69f58336c49ff84f5497ac07de9c8",
+        "selector": "local-reasoning:candy-cross-shape",
+        "model_started_at": "2026-12-14T09:27:43.202655+00:00",
+        "model_completed_at": "2026-12-14T09:28:06.920906+00:00",
+        "model_elapsed_seconds": 23.718266125768423,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.00062938,
+        "correct": false
+      },
+      "combined": {
+        "execution_id": "32a99eb36a52408db38cd7acc2ec028c",
+        "selector": "visual-reasoning:pelican-candy-svg-20261027",
+        "model_started_at": "2026-12-14T09:20:25.750946+00:00",
+        "model_completed_at": "2026-12-14T09:21:45.973809+00:00",
+        "model_elapsed_seconds": 80.22287691384554,
+        "cost_kind": "api_equivalent_estimate",
+        "cost_usd": 0.00276111,
+        "score": 47.5,
+        "rubric": "combined-speech-evidence-20261212",
+        "completion_cap": 59
+      }
+    }
+  ]
+}

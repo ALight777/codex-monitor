@@ -3,10 +3,12 @@ import Foundation
 // Keep each published scoring contract separate; a retained three-task file is not a four-task fallback.
 enum CodexRadarPublicDocument: Codable {
     case four(CodexRadarFourTaskDocument)
+    case five(CodexRadarFiveTaskDocument)
 
     static func snapshots(data: Data, fetchedAt: Date) throws -> [CodexRadarTask: CodexRadarSnapshot] {
         if let document = try? JSONDecoder().decode(Self.self, from: data) {
             switch document {
+            case .five(let document): return try document.snapshots(fetchedAt: fetchedAt)
             case .four(let document): return try document.snapshots(fetchedAt: fetchedAt)
             }
         }
@@ -48,7 +50,7 @@ struct CodexRadarFourTaskDocument: Codable, Sendable {
 
         func result(for task: CodexRadarTask) -> Result? {
             switch task {
-            case .total: nil
+            case .total, .nailong: nil
             case .combined: combined
             case .pompeii: pompeii
             case .pelican: pelican
@@ -73,19 +75,21 @@ struct CodexRadarFourTaskDocument: Codable, Sendable {
 
         func grade(for task: CodexRadarTask) -> Double? {
             switch task {
-            case .total: nil
+            case .total, .nailong: nil
             case .combined, .pelican: score
             case .pompeii: score100
             case .candy: correct.map { $0 ? 100 : 0 }
             }
         }
 
-        var rubricLabel: String? {
-            switch rubric {
-            case "pelican-candy-static-standalone-v1-20261027",
-                 "pelican-animation-standalone-v1-20261027": "独立v1"
-            case "pelican-candy-static-standalone-v2-aircraft-wing-20261119": "机翼v2"
-            case "pelican-animation-standalone-v2-visible-evidence-20261027": "可见v2"
+        func rubricLabel(for task: CodexRadarTask) -> String? {
+            switch (task, rubric) {
+            case (.combined, "pelican-candy-static-standalone-v1-20261027"),
+                 (.pelican, "pelican-animation-standalone-v1-20261027"): "独立v1"
+            case (.combined, "pelican-candy-static-standalone-v2-aircraft-wing-20261119"): "机翼v2"
+            case (.pelican, "pelican-animation-standalone-v2-visible-evidence-20261027"): "可见v2"
+            case (.combined, "combined-speech-evidence-20261212"): "言语证据"
+            case (.pelican, "pelican-motion-evidence-20261212-r2"): "运动证据"
             default: nil
             }
         }
@@ -115,10 +119,7 @@ struct CodexRadarFourTaskDocument: Codable, Sendable {
                 throw CodexRadarClientError.invalidResponse
             }
             if let score = grade(for: task), task == .combined || task == .pelican {
-                let known = task == .combined
-                    ? ["pelican-candy-static-standalone-v1-20261027", "pelican-candy-static-standalone-v2-aircraft-wing-20261119"].contains(rubric ?? "")
-                    : ["pelican-animation-standalone-v1-20261027", "pelican-animation-standalone-v2-visible-evidence-20261027"].contains(rubric ?? "")
-                guard known else { throw CodexRadarClientError.unsupportedFormat }
+                guard rubricLabel(for: task) != nil else { throw CodexRadarClientError.unsupportedFormat }
                 if let completionCap, score > completionCap { throw CodexRadarClientError.invalidResponse }
             }
         }
@@ -130,92 +131,135 @@ struct CodexRadarFourTaskDocument: Codable, Sendable {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let payload = try decoder.decode(Payload.self, from: source)
+        let document = Self(payload: payload, totals: try publishedTotals(in: html))
+        _ = try document.snapshots(fetchedAt: Date())
+        return document
+    }
+
+    static func publishedTotals(in html: String) throws -> [CodexRadarThreeTaskDocument.Total] {
         let pattern = #"(?is)<(?:div|section)\b[^>]*\bdata-cir-panel\s*=\s*["']total["'][^>]*>(.*?)</table\s*>"#
         let regex = try NSRegularExpression(pattern: pattern)
         let matches = regex.matches(in: html, range: NSRange(html.startIndex..., in: html))
         guard matches.count == 1, let range = Range(matches[0].range(at: 1), in: html) else {
             throw CodexRadarClientError.unsupportedFormat
         }
-        let document = Self(payload: payload, totals: try CodexRadarThreeTaskDocument.publishedTotals(in: String(html[range])))
-        _ = try document.snapshots(fetchedAt: Date())
-        return document
+        return try CodexRadarThreeTaskDocument.publishedTotals(in: String(html[range]))
     }
 
     func encode() throws -> Data { try JSONEncoder().encode(CodexRadarPublicDocument.four(self)) }
 
     func snapshots(fetchedAt: Date) throws -> [CodexRadarTask: CodexRadarSnapshot] {
-        guard payload.schema == "codex-four-task-results/1", payload.protocol == "codex-four-weighted-150-v2",
-              payload.scoreMax == 150,
-              payload.taskWeights == ["combined": 60, "pompeii": 45, "pelican": 22.5, "candy": 22.5] else {
-            throw CodexRadarClientError.unsupportedFormat
-        }
-        let supportedIDs = payload.modelEfforts.flatMap { model, efforts in efforts.map { "\(model)|\($0)" } }
-        guard !payload.roundId.isEmpty, (1...1000).contains(payload.configurations),
-              payload.rows.count == payload.configurations, payload.expected == payload.configurations * 4,
-              (0...payload.expected).contains(payload.graded),
-              Set(payload.models).count == payload.models.count, !payload.models.isEmpty,
-              Set(payload.modelEfforts.keys) == Set(payload.models),
-              !payload.efforts.isEmpty, Set(payload.efforts).count == payload.efforts.count,
-              payload.modelEfforts.values.allSatisfy({ !$0.isEmpty && Set($0).isSubset(of: Set(payload.efforts)) }),
-              Set(supportedIDs).count == supportedIDs.count,
-              Set(payload.rows.map(\.id)) == Set(supportedIDs), Set(payload.rows.map(\.id)).count == payload.rows.count,
-              Set(totals.map(\.id)) == Set(supportedIDs), totals.count == payload.rows.count,
-              let verifiedAt = CodexRadarDateParser.parse(payload.verifiedAt),
-              let updatedAt = payload.scoreSnapshotAt.map(CodexRadarDateParser.parse) ?? verifiedAt else {
-            throw CodexRadarClientError.invalidResponse
-        }
-        var graded = 0
-        for row in payload.rows {
-            for task in Self.components {
-                if let result = row.result(for: task) {
-                    try result.validate(for: task)
-                    if result.grade(for: task) != nil { graded += 1 }
-                }
-            }
-        }
-        guard graded == payload.graded else { throw CodexRadarClientError.invalidResponse }
-        let rowsByID = Dictionary(uniqueKeysWithValues: payload.rows.map { ($0.id, $0) })
+        let (rows, updatedAt) = try payload.validatedRows(for: totals)
         var snapshots: [CodexRadarTask: CodexRadarSnapshot] = [:]
         for task in [.total] + Self.components {
-            var completed = 0
             let cards = try totals.map { total -> CodexRadarModelScore in
-                let row = rowsByID[total.id]!
-                let result = row.result(for: task)
-                let grade = task == .total ? total.score : result?.grade(for: task)
-                let results = task == .total ? Self.components.compactMap { row.result(for: $0) } : [result].compactMap { $0 }
-                if task == .total, let score = grade {
+                let row = rows[total.id]!
+                let label = payload.label(for: row)
+                if task != .total { return row.card(for: task, label: label) }
+                if let score = total.score {
                     let parts = Self.components.compactMap { part -> Double? in
                         row.result(for: part)?.grade(for: part).map { $0 * payload.taskWeights[part.rawValue]! / 100 }
                     }
                     guard parts.count == 4, score.isFinite, (0...150).contains(score),
                           abs(score - parts.reduce(0, +)) <= 0.0051 else { throw CodexRadarClientError.inconsistentSources }
                 }
-                if grade != nil { completed += 1 }
-                let costs = results.compactMap(\.cost)
-                let durations = results.compactMap(\.duration)
-                let count = task == .total ? 4 : 1
-                let correct = task == .candy ? result?.correct : nil
-                return CodexRadarModelScore(id: row.id, label: "\(payload.modelNames[row.model] ?? row.model) \(row.effort)",
-                    score: task == .candy ? nil : grade,
-                    status: grade == nil ? "待测" : result?.rubricLabel,
-                    passed: nil, tasks: nil,
-                    costUSD: costs.count == count ? costs.reduce(0, +) : nil,
-                    wallTime: durations.count == count ? String(format: "耗时 %.2f 分钟", durations.reduce(0, +) / 60) : nil,
-                    sampleLabel: task == .total ? "/150" : task == .candy ? nil : "/100",
-                    scoreText: task == .total ? grade.map { String(format: "%.2f", $0) } : correct.map { $0 ? "正确" : "错误" },
-                    scoreIsCorrect: correct, costIsEstimate: true)
+                return row.totalCard(score: total.score, label: label, metrics: row.metrics)
             }
-            var snapshot = CodexRadarSnapshot.loading
-            snapshot.state = completed == payload.configurations ? .ready : .stale
-            snapshot.models = cards
-            snapshot.monitoredAt = updatedAt
-            snapshot.fetchedAt = fetchedAt
-            snapshot.status = "\(task.title) · \(completed)/\(payload.configurations) 档"
-            snapshot.dataSource = .publicFourTask
-            snapshot.siteURL = URL(string: "https://codexradar.com/#stationmaster-round")!
-            snapshot.message = completed == payload.configurations ? nil : "官网\(task.title)已公布 \(completed)/\(payload.configurations) 档；缺项保持未知，5分钟后重试"
-            snapshots[task] = snapshot
+            snapshots[task] = .taskScores(task, cards: cards, source: .publicFourTask, updatedAt: updatedAt, fetchedAt: fetchedAt)
         }
         return snapshots
+    }
+}
+
+extension CodexRadarFourTaskDocument.Payload {
+    func label(for row: CodexRadarFourTaskDocument.Row) -> String {
+        "\(modelNames[row.model] ?? row.model) \(row.effort)"
+    }
+
+    func validatedRows(for totals: [CodexRadarThreeTaskDocument.Total]) throws -> ([String: CodexRadarFourTaskDocument.Row], Date) {
+        guard schema == "codex-four-task-results/1", self.protocol == "codex-four-weighted-150-v2",
+              scoreMax == 150,
+              taskWeights == ["combined": 60, "pompeii": 45, "pelican": 22.5, "candy": 22.5] else {
+            throw CodexRadarClientError.unsupportedFormat
+        }
+        let supportedIDs = modelEfforts.flatMap { model, efforts in efforts.map { "\(model)|\($0)" } }
+        guard !roundId.isEmpty, (1...1000).contains(configurations),
+              rows.count == configurations, expected == configurations * 4,
+              (0...expected).contains(graded),
+              Set(models).count == models.count, !models.isEmpty,
+              Set(modelEfforts.keys) == Set(models),
+              !efforts.isEmpty, Set(efforts).count == efforts.count,
+              modelEfforts.values.allSatisfy({ !$0.isEmpty && Set($0).isSubset(of: Set(efforts)) }),
+              Set(supportedIDs).count == supportedIDs.count,
+              Set(rows.map(\.id)) == Set(supportedIDs), Set(rows.map(\.id)).count == rows.count,
+              Set(totals.map(\.id)) == Set(supportedIDs), totals.count == rows.count,
+              let verifiedAt = CodexRadarDateParser.parse(verifiedAt),
+              let updatedAt = scoreSnapshotAt.map(CodexRadarDateParser.parse) ?? verifiedAt else {
+            throw CodexRadarClientError.invalidResponse
+        }
+        var gradeCount = 0
+        for row in rows {
+            for task in CodexRadarFourTaskDocument.components {
+                if let result = row.result(for: task) {
+                    try result.validate(for: task)
+                    if result.grade(for: task) != nil { gradeCount += 1 }
+                }
+            }
+        }
+        guard gradeCount == graded else { throw CodexRadarClientError.invalidResponse }
+        return (Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) }), updatedAt)
+    }
+}
+
+struct CodexRadarTaskMetrics: Codable, Sendable {
+    let costUsd: Double?
+    let elapsedSeconds: Double?
+
+    var wallTime: String? {
+        elapsedSeconds.map { String(format: "耗时 %.2f 分钟", $0 / 60) }
+    }
+}
+
+extension CodexRadarFourTaskDocument.Row {
+    func card(for task: CodexRadarTask, label: String) -> CodexRadarModelScore {
+        let result = result(for: task)
+        let grade = result?.grade(for: task)
+        let correct = task == .candy ? result?.correct : nil
+        return CodexRadarModelScore(id: id, label: label, score: task == .candy ? nil : grade,
+            status: grade == nil ? "待测" : result?.rubricLabel(for: task), passed: nil, tasks: nil,
+            costUSD: result?.cost, wallTime: result?.duration.map { String(format: "耗时 %.2f 分钟", $0 / 60) },
+            sampleLabel: task == .candy ? nil : "/100", scoreText: correct.map { $0 ? "正确" : "错误" },
+            scoreIsCorrect: correct, costIsEstimate: true)
+    }
+
+    var metrics: CodexRadarTaskMetrics {
+        let results = CodexRadarFourTaskDocument.components.compactMap { result(for: $0) }
+        let costs = results.compactMap(\.cost)
+        let durations = results.compactMap(\.duration)
+        return CodexRadarTaskMetrics(costUsd: costs.count == 4 ? costs.reduce(0, +) : nil,
+                                     elapsedSeconds: durations.count == 4 ? durations.reduce(0, +) : nil)
+    }
+
+    func totalCard(score: Double?, label: String, metrics: CodexRadarTaskMetrics) -> CodexRadarModelScore {
+        CodexRadarModelScore(id: id, label: label, score: score, status: score == nil ? "待测" : nil,
+            passed: nil, tasks: nil, costUSD: metrics.costUsd, wallTime: metrics.wallTime,
+            sampleLabel: "/150", scoreText: score.map { String(format: "%.2f", $0) }, costIsEstimate: true)
+    }
+}
+
+extension CodexRadarSnapshot {
+    static func taskScores(_ task: CodexRadarTask, cards: [CodexRadarModelScore], source: CodexRadarDataSource,
+                           updatedAt: Date, fetchedAt: Date) -> Self {
+        let completed = cards.filter { $0.score != nil || $0.scoreIsCorrect != nil }.count
+        var snapshot = Self.loading
+        snapshot.state = completed == cards.count ? .ready : .stale
+        snapshot.models = cards
+        snapshot.monitoredAt = updatedAt
+        snapshot.fetchedAt = fetchedAt
+        snapshot.status = "\(task.title) · \(completed)/\(cards.count) 档"
+        snapshot.dataSource = source
+        snapshot.siteURL = URL(string: "https://codexradar.com/#iq")!
+        snapshot.message = completed == cards.count ? nil : "官网\(task.title)已公布 \(completed)/\(cards.count) 档，缺项保持未知，5分钟后重试"
+        return snapshot
     }
 }

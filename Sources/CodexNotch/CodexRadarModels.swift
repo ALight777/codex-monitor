@@ -8,12 +8,17 @@ enum CodexRadarDataSource: String, Codable, Equatable, Sendable {
     case publicComposite
     case publicThreeTask
     case publicFourTask
+    case publicFiveTask
+
+    var isTaskResults: Bool {
+        self == .publicThreeTask || self == .publicFourTask || self == .publicFiveTask
+    }
 
     var label: String {
         switch self {
         case .authorizedAPI: "授权 API"
         case .publicSummary: "旧版摘要"
-        case .publicMetrics, .publicVisual, .publicComposite, .publicThreeTask, .publicFourTask: "官网众测"
+        case .publicMetrics, .publicVisual, .publicComposite, .publicThreeTask, .publicFourTask, .publicFiveTask: "官网众测"
         }
     }
 
@@ -125,8 +130,12 @@ struct CodexRadarSnapshot: Equatable, Sendable {
         fetchedAt: Date,
         source: CodexRadarDataSource
     ) throws -> CodexRadarSnapshot {
-        if source == .publicThreeTask || source == .publicFourTask {
-            return try CodexRadarPublicDocument.snapshots(data: data, fetchedAt: fetchedAt)[.pompeii]!
+        if source.isTaskResults {
+            let snapshots = try CodexRadarPublicDocument.snapshots(data: data, fetchedAt: fetchedAt)
+            guard let snapshot = snapshots[source == .publicFiveTask ? .total : .pompeii] else {
+                throw CodexRadarClientError.invalidResponse
+            }
+            return snapshot
         }
         if source == .publicMetrics || source == .publicVisual {
             return try decodeMetrics(data: data, fetchedAt: fetchedAt, source: source)

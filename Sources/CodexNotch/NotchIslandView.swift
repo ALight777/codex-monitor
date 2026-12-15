@@ -815,11 +815,13 @@ struct DetailPanelView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Text("\(codexRadarViewModel.selectedTask.explanation(for: radar.dataSource)) \(radar.models.count)档 · 费用为API等价估算；耗时不含排队和评分。")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white.opacity(0.45))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !radar.models.isEmpty {
+                    Text("\(codexRadarViewModel.selectedTask.explanation(for: radar.dataSource)) \(radar.models.count)档 · 费用为API等价估算，耗时不含排队和评分。")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 codexRadarNewsContent
 
@@ -1669,11 +1671,13 @@ private struct RadarModelCard: View {
                     .font(.system(size: 9.7, weight: .bold))
                     .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 if let status = model.status {
                     Text(status.uppercased())
                         .font(.system(size: 7.8, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white.opacity(0.36))
+                        .fixedSize()
                 }
             }
             HStack(spacing: 8) {

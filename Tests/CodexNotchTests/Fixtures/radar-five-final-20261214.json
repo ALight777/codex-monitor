@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "round_id": "codex-five-nailong-20261214",
+  "parent": "codex-four-repeat-oauth-20261214",
+  "verified_at": "2026-12-14T15:56:12.842869+00:00",
+  "rows": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "persistent",
+      "grades": {
+        "combined": 62.5,
+        "pelican": 100,
+        "pompeii": 1.0,
+        "candy": 1.0,
+        "nailong": 99
+      },
+      "score150": 140.1,
+      "metrics": {
+        "cost_usd": 8.3842252,
+        "elapsed_seconds": 2469.111844088882
+      },
+      "total_metrics": {
+        "cost_usd": 23.2061364,
+        "elapsed_seconds": 7213.757660549134
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "grades": {
+        "combined": 61.0,
+        "pelican": 100,
+        "pompeii": 0.8695652173913043,
+        "candy": 1.0,
+        "nailong": 93
+      },
+      "score150": 131.99217391,
+      "metrics": {
+        "cost_usd": 0.3594116,
+        "elapsed_seconds": 150.88274739682674
+      },
+      "total_metrics": {
+        "cost_usd": 1.2621912,
+        "elapsed_seconds": 542.1340078189969
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "ultra",
+      "grades": {
+        "combined": 69,
+        "pelican": 100,
+        "pompeii": 1.0,
+        "candy": 1.0,
+        "nailong": 0
+      },
+      "score150": 52.56,
+      "metrics": {
+        "cost_usd": 0.4841661,
+        "elapsed_seconds": 712.9447404667735
+      },
+      "total_metrics": {
+        "cost_usd": 1.3901273,
+        "elapsed_seconds": 2041.8054699413478
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "grades": {
+        "combined": 47.5,
+        "pelican": 50,
+        "pompeii": 0.3333333333333333,
+        "candy": 0.0,
+        "nailong": 39.0
+      },
+      "score150": 57.0,
+      "metrics": {
+        "cost_usd": 0.00290468,
+        "elapsed_seconds": 84.42529383674264
+      },
+      "total_metrics": {
+        "cost_usd": 0.01219579,
+        "elapsed_seconds": 327.0618779361248
+      }
+    }
+  ]
+}

@@ -32,7 +32,23 @@ struct CodexRadarClient: Sendable {
         do {
             let html = try await fetchHomepage()
             do {
-                if Self.links(to: Self.fourTaskURL, in: html) {
+                guard html.count <= 8_000_000, let page = String(data: html, encoding: .utf8) else {
+                    throw CodexRadarClientError.invalidResponse
+                }
+                if let manifest = try CodexRadarFiveTaskDocument.Manifest.extract(from: page) {
+                    guard let url = URL(string: manifest.source.url, relativeTo: Self.newsURL)?.absoluteURL,
+                          Self.isFiveTaskURL(url), Self.links(to: url, in: page),
+                          Self.links(to: Self.fourTaskURL, in: page) else {
+                        throw CodexRadarClientError.unsupportedFormat
+                    }
+                    async let final = request(url: url, token: nil)
+                    async let details = request(url: Self.fourTaskURL, token: nil)
+                    let document = try await CodexRadarFiveTaskDocument.assemble(
+                        homepage: page, manifest: manifest, final: final, details: details
+                    )
+                    return (.success(html), .success(try JSONEncoder().encode(CodexRadarPublicDocument.five(document))))
+                }
+                if Self.links(to: Self.fourTaskURL, in: page) {
                     let source = try await request(url: Self.fourTaskURL, token: nil)
                     let document = try CodexRadarFourTaskDocument.assemble(homepage: html, source: source)
                     return (.success(html), .success(try document.encode()))
@@ -40,7 +56,7 @@ struct CodexRadarClient: Sendable {
                 let source: Data
                 if let embedded = try? CodexRadarThreeTaskPayload.extract(from: html) {
                     source = embedded
-                } else if Self.links(to: Self.threeTaskURL, in: html) {
+                } else if Self.links(to: Self.threeTaskURL, in: page) {
                     source = try await request(url: Self.threeTaskURL, token: nil)
                 } else {
                     throw CodexRadarClientError.unsupportedFormat
@@ -51,8 +67,7 @@ struct CodexRadarClient: Sendable {
         } catch { return (.failure(error), .failure(error)) }
     }
 
-    private static func links(to endpoint: URL, in data: Data) -> Bool {
-        guard data.count <= 8_000_000, let html = String(data: data, encoding: .utf8) else { return false }
+    private static func links(to endpoint: URL, in html: String) -> Bool {
         let pattern = #"(?is)<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
         return regex.matches(in: html, range: NSRange(html.startIndex..., in: html)).contains { match in
@@ -87,13 +102,19 @@ struct CodexRadarClient: Sendable {
         return data
     }
 
+    private static func isFiveTaskURL(_ url: URL) -> Bool {
+        url.absoluteString.range(of: #"^https://codexradar\.com/data/codex-nailong-[0-9]{8}-final\.json$"#,
+                                 options: .regularExpression) != nil
+    }
+
     static func isAllowed(_ url: URL, authorized: Bool) -> Bool {
         return url.scheme?.lowercased() == "https"
             && url.host?.lowercased() == "codexradar.com"
             && (authorized ? url.path == "/api/v1/current"
-                : ["/", threeTaskURL.path, fourTaskURL.path].contains(url.path))
+                : ["/", threeTaskURL.path, fourTaskURL.path].contains(url.path) || isFiveTaskURL(url))
             && (url.port == nil || url.port == 443)
             && url.query == nil
+            && url.fragment == nil
             && url.user == nil
             && url.password == nil
     }
